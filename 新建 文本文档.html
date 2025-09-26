@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>AUC 指标详解 - 运行演示</title>
+    <style>
+        body {
+            font-family: "Helvetica Neue", Helvetica, Arial, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+            background: #f7f7f7;
+            margin: 0;
+            padding: 0;
+        }
+        .container {
+            display: flex;
+            max-width: 1200px;
+            margin: 40px auto;
+            background: #fff;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            overflow: hidden;
+        }
+        .left, .right {
+            padding: 32px 24px;
+        }
+        .left {
+            flex: 2;
+            border-right: 1px solid #eee;
+        }
+        .right {
+            flex: 1.2;
+            background: #fafbfc;
+        }
+        h1 {
+            color: #2d3a4b;
+            font-size: 2.2em;
+            margin-bottom: 0.5em;
+        }
+        h2 {
+            color: #3b4a5a;
+            margin-top: 1.5em;
+            font-size: 1.3em;
+        }
+        p {
+            color: #444;
+            line-height: 1.8;
+        }
+        .example-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 1em 0;
+            background: #fff;
+        }
+        .example-table th, .example-table td {
+            border: 1px solid #ddd;
+            padding: 8px 12px;
+            text-align: center;
+        }
+        .example-table th {
+            background: #f0f4f8;
+        }
+        .roc-img {
+            width: 100%;
+            max-width: 320px;
+            display: block;
+            margin: 1em auto;
+            border: 1px solid #eee;
+            border-radius: 4px;
+        }
+        .highlight {
+            background: #e6f7ff;
+            padding: 8px 12px;
+            border-left: 4px solid #1890ff;
+            margin: 1em 0;
+        }
+        .run-section {
+            background: #f6ffed;
+            border-left: 4px solid #52c41a;
+            padding: 16px 20px;
+            margin: 2em 0 1em 0;
+        }
+        .run-btn {
+            background: #52c41a;
+            color: #fff;
+            border: none;
+            border-radius: 4px;
+            padding: 8px 20px;
+            font-size: 1em;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+        .run-btn:hover {
+            background: #389e0d;
+        }
+        .result-output {
+            margin-top: 16px;
+            background: #fffbe6;
+            border-left: 4px solid #faad14;
+            padding: 12px 16px;
+            color: #614700;
+            font-family: "Fira Mono", "Consolas", monospace;
+            white-space: pre-line;
+        }
+        @media (max-width: 900px) {
+            .container {
+                flex-direction: column;
+            }
+            .left, .right {
+                padding: 20px 12px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="left">
+            <h1>AUC 指标详解</h1>
+            <div class="run-section">
+                <b>运行演示：</b>
+                <p>点击下方按钮，计算示例数据的 AUC 值。</p>
+                <button class="run-btn" onclick="runAUC()">运行</button>
+                <div id="auc-result" class="result-output" style="display:none;"></div>
+            </div>
+            <p>
+                <b>AUC</b>（Area Under Curve，曲线下的面积）是机器学习和数据挖掘中常用的二分类模型评估指标，通常与 <b>ROC 曲线</b>（Receiver Operating Characteristic Curve，受试者工作特征曲线）一起使用。AUC 的取值范围为 0 到 1，值越大表示模型区分正负样本的能力越强。
+            </p>
+            <h2>1. AUC 的含义</h2>
+            <p>
+                AUC 表示模型随机抽取一个正样本和一个负样本时，模型将正样本的预测概率排在负样本前面的概率。<br>
+                <span class="highlight">AUC = 1</span>：模型完美区分正负样本。<br>
+                <span class="highlight">AUC = 0.5</span>：模型没有区分能力，相当于随机猜测。<br>
+                <span class="highlight">AUC &lt; 0.5</span>：模型表现比随机还差（通常说明标签反了）。
+            </p>
+            <h2>2. ROC 曲线与 AUC 的关系</h2>
+            <p>
+                ROC 曲线以 <b>假正例率（FPR）</b> 为横轴，<b>真正例率（TPR）</b> 为纵轴，反映了模型在不同阈值下的表现。AUC 就是 ROC 曲线下的面积。
+            </p>
+            <img class="roc-img" src="https://upload.wikimedia.org/wikipedia/commons/6/6b/Roccurves.png" alt="ROC 曲线示意图">
+            <p style="text-align:center; color:#888; font-size:0.95em;">ROC 曲线示意图（AUC 为曲线下方阴影部分的面积）</p>
+            <h2>3. 实例举证</h2>
+            <p>假设有如下二分类模型预测结果：</p>
+            <table class="example-table">
+                <tr>
+                    <th>样本编号</th>
+                    <th>真实标签</th>
+                    <th>预测概率</th>
+                </tr>
+                <tr>
+                    <td>1</td>
+                    <td>正例 (1)</td>
+                    <td>0.9</td>
+                </tr>
+                <tr>
+                    <td>2</td>
+                    <td>负例 (0)</td>
+                    <td>0.7</td>
+                </tr>
+                <tr>
+                    <td>3</td>
+                    <td>正例 (1)</td>
+                    <td>0.6</td>
+                </tr>
+                <tr>
+                    <td>4</td>
+                    <td>负例 (0)</td>
+                    <td>0.4</td>
+                </tr>
+            </table>
+            <p>
+                所有正负样本对有 2（正例）×2（负例）= 4 对，分别为：<br>
+                (1,2): 0.9 vs 0.7 → 正例概率高，计 1 分<br>
+                (1,4): 0.9 vs 0.4 → 正例概率高，计 1 分<br>
+                (3,2): 0.6 vs 0.7 → 正例概率低，计 0 分<br>
+                (3,4): 0.6 vs 0.4 → 正例概率高，计 1 分<br>
+                <b>总分：3/4 = 0.75</b>，即 AUC = 0.75
+            </p>
+            <h2>4. AUC 的优缺点</h2>
+            <ul>
+                <li>优点：<br>
+                    - 不受分类阈值影响，全面反映模型性能<br>
+                    - 适用于样本不均衡的数据集
+                </li>
+                <li>缺点：<br>
+                    - 不能反映实际业务的具体需求<br>
+                    - 对概率排序敏感，但对概率本身不敏感
+                </li>
+            </ul>
+            <h2>5. 总结</h2>
+            <p>
+                AUC 是评价二分类模型的重要指标，能有效衡量模型区分正负样本的能力。实际应用中，建议结合其他指标（如准确率、F1 分数等）综合评估模型表现。
+            </p>
+        </div>
+        <div class="right">
+            <h2>相关术语速查</h2>
+            <ul>
+                <li><b>TPR（真正例率）</b>：TP / (TP + FN)</li>
+                <li><b>FPR（假正例率）</b>：FP / (FP + TN)</li>
+                <li><b>ROC 曲线</b>：反映 TPR 与 FPR 的关系</li>
+                <li><b>Precision（精确率）</b>：TP / (TP + FP)</li>
+                <li><b>Recall（召回率）</b>：TP / (TP + FN)</li>
+            </ul>
+            <h2>常见问题</h2>
+            <p><b>Q: AUC 越高越好吗？</b><br>
+            一般来说，AUC 越高模型区分能力越强，但也要结合实际业务需求。</p>
+            <p><b>Q: AUC 能用于多分类吗？</b><br>
+            可以，但通常需采用一对多或一对一的方式计算。</p>
+            <p><b>Q: AUC 与准确率的区别？</b><br>
+            准确率受阈值影响，AUC 不受阈值影响，更能反映模型整体排序能力。</p>
+        </div>
+    </div>
+    <script>
+        // 示例数据
+        const y_true = [1, 0, 1, 0];
+        const y_score = [0.9, 0.7, 0.6, 0.4];
+
+        // 简单实现AUC计算（正负样本对比较法）
+        function calcAUC(y_true, y_score) {
+            let pos = [], neg = [];
+            for (let i = 0; i < y_true.length; ++i) {
+                if (y_true[i] === 1) pos.push(y_score[i]);
+                else neg.push(y_score[i]);
+            }
+            let total = pos.length * neg.length;
+            let score = 0;
+            for (let i = 0; i < pos.length; ++i) {
+                for (let j = 0; j < neg.length; ++j) {
+                    if (pos[i] > neg[j]) score += 1;
+                    else if (pos[i] === neg[j]) score += 0.5;
+                }
+            }
+            return total === 0 ? 0 : score / total;
+        }
+
+        function runAUC() {
+            const auc = calcAUC(y_true, y_score);
+            const resultDiv = document.getElementById('auc-result');
+            resultDiv.style.display = 'block';
+            resultDiv.innerHTML = 
+                '真实标签: [' + y_true.join(', ') + ']<br>' +
+                '预测概率: [' + y_score.join(', ') + ']<br>' +
+                '<b>计算得到的 AUC: ' + auc.toFixed(2) + '</b>';
+        }
+    </script>
+</body>
+</html>
